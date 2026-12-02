@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergent Codon Frame Representations</title>
+<meta name="description" content="How genomic foundation models represent the reading frame of coding RNA, and how rotating that representation changes the protein MIMIC translates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../blog.css?v=8">
+<link rel="stylesheet" href="post.css?v=7">
+</head>
+<body>
+<main class="post cf">
+
+  <a class="back" href="/">&larr; Jake Kovalic</a>
+
+  <header class="post-head">
+    <div class="kicker">December 2026</div>
+    <h1>Emergent codon frame representations and causal translation steering in genomic foundation models</h1>
+    <p class="dek">Coding RNA's three-base structure emerges as a codon phase plane inside genomic foundation models, and in MIMIC, rotating that plane by 120° shifts the reading frame of the protein the model translates.</p>
+    <div class="byline">
+      <span>Jake Kovalic, Rachel C. Zhang, Shirley Ho, Siavash Golkar</span>
+      <span class="venue">NeurIPS 2026 Workshops: <i>XAI4Science</i> and <i>NeurReps</i></span>
+    </div>
+  </header>
+
+  <section class="beat lead">
+    <div class="beat-text">
+      <p>Interpreting a scientific foundation model requires both finding a scientific variable in its representations and showing that the model uses that variable in its computation. Rather than start from an unknown biological mechanism, we start from a well-characterized one and ask whether the model reconstructs it and uses it.</p>
+      <p>RNA-to-protein translation is a straightforward test case with known biological structure. Coding regions carry a three-base organization that most non-coding sequence lacks, and we call a nucleotide's position modulo 3 from the first base of the coding sequence its <em>codon phase</em>. We look for this codon phase structure in four genomic foundation models, then test whether MIMIC, a multimodal model trained jointly on RNA and protein that translates natively, uses it.</p>
+    </div>
+    <div class="beat-fig"><figure id="fig-opening"><div data-fig="opening"></div></figure></div>
+    <p class="beat-cap figcap"><b>Figure 1</b><strong>A known biological variable.</strong> a) A genomic foundation model turns an RNA sequence into high-dimensional representations. b) During translation, the ribosome reads coding mRNA in non-overlapping triplets (codons), each specifying one amino acid. c) Codon phase is each nucleotide's position within its codon, counted from the first base of the coding sequence.</p>
+  </section>
+
+  <section class="beat">
+    <div class="beat-text">
+      <h2 id="signal">Period-3 signal in coding sequence</h2>
+      <p>Treating the norm of a model's hidden state along an RNA sequence as a one-dimensional signal, we find clear period-3 structure at the output of MIMIC's encoder in coding exons that is absent from introns. We observe that the norm peaks one nucleotide into every codon. Across our dataset, coding regions carry 85.2× the period-3 power of non-coding regions, against a 3.25× contrast in the raw sequence itself. Evo 2 and NTv3 also show strong enrichment, while HyenaDNA does not exceed the raw-sequence contrast.</p>
+    </div>
+    <div class="beat-fig"><figure id="fig-signal"><div data-fig="signal"></div></figure></div>
+    <p class="beat-cap figcap"><b>Figure 2</b><strong>Period-3 structure is enriched in coding sequence.</strong> a) MIMIC's embedding norm along an exon and an intron of one <em>C. elegans</em> gene (hover to read a base's value). b) Power spectra of the same quantity, coding versus non-coding. c) Coding/non-coding period-3 power in each model at its strongest layer.</p>
+  </section>
+
+  <section class="beat">
+    <div class="beat-text">
+      <h2 id="phase">From nucleotide to codon phase representations</h2>
+      <p>We project MIMIC's hidden states onto their leading two principal components to see how representations change over the model's layers. At the embedding layer, both coding and non-coding tokens cluster by nucleotide identity. Through the encoder, coding tokens reorganize into three codon-phase clusters, with phase explaining 0.84 of the plane's variance (η²) near the end of the encoder, while non-coding tokens keep their nucleotide clusters and show no phase structure.</p>
+    </div>
+    <div class="beat-fig"><figure id="fig-phase"><div data-fig="quad"></div></figure></div>
+    <p class="beat-cap figcap"><b>Figure 3</b><strong>Coding representations reorganize from nucleotide identity to codon phase.</strong> The leading PCA plane of MIMIC's hidden states, coding tokens (top) and non-coding tokens (bottom), colored by nucleotide (left) or codon phase (right). η² is the variance in the plane explained by that coloring. Drag the slider or press play to move through the encoder.</p>
+  </section>
+
+  <section class="beat">
+    <div class="beat-text">
+      <h2 id="steer">Rotating 120° steers the reading frame</h2>
+      <p>Codon phase is a three-state cyclic variable (φ0 → φ1 → φ2 → φ0), and given the observed clusters above, we hypothesize that rotating the codon phase by 120° will shift the reading frame. We fit a codon phase plane from the three phase centroids on held-out tokens and rotate only the component of each coding token's hidden state in that plane after encoder block 17, then reinsert the edited states and read the protein produced by MIMIC's own decoder. A +120° rotation shifts the reading frame forward by one nucleotide, and −120° shifts it back by one. Steering is strongest after encoder blocks 15–17 and declines sharply after block 18.</p>
+    </div>
+    <div class="beat-fig"><figure id="fig-steer"><div class="controls"></div><div data-fig="steer"></div></figure></div>
+    <p class="beat-cap figcap"><b>Figure 4</b><strong>Codon phase rotations steer MIMIC's protein decoding.</strong> a) The hidden states are extracted after encoder block 17, rotated in the codon phase plane and inserted back, and MIMIC's decoder reads the edited states. We show the unrotated output (grey, above the mRNA) and the rotated output (below it), with each residue under the codon it was read from. b) Steering success when the rotation is applied after each encoder block.</p>
+  </section>
+
+  <section class="beat">
+    <div class="beat-text">
+      <h2 id="xd">Steering other models with a learned decoder</h2>
+      <p>MIMIC is the only model we studied that translates natively. To extend our exploration, we trained a small two-block decoder on each model's frozen states to translate mature mRNA into protein, and applied the same rotations as above in each model's own phase plane. Averaged over both directions, the shifted reading reaches 0.67 for MIMIC (0.91 with its native decoder), while Evo 2 shows weak steering (0.32). For NTv3 the rotation collapses the output to chance (0.10). HyenaDNA and a one-hot nucleotide baseline never learn to locate the coding sequence and translate, so steering cannot be evaluated.</p>
+    </div>
+    <div class="beat-fig"><figure id="fig-xd"><div data-fig="cohort"></div></figure></div>
+    <p class="beat-cap figcap"><b>Figure 5</b><strong>Rotating the reading frame in other models.</strong> Each bar is the fraction of decoded residues in the reading that intervention predicts: the original frame without rotation, −1 nt under −120° and +1 nt under +120°, and none of the three under a displacement-matched random-plane rotation.</p>
+  </section>
+
+  <section class="beat solo">
+    <div class="beat-text">
+      <h2 id="paper">Decoder mechanisms and natural sequences</h2>
+      <p>In the extended manuscript, we include detailed depth profiles for all models and explore composed rotation and insertion operations. Inside MIMIC's native decoder, we identify a specific head that preferentially decodes each amino acid from the middle base of its codon. On natural transcripts with overlapping alternative reading frames, combining these rotations with MIMIC's multimodal start-site conditioning recovers the alternative protein in a predictable subset of cases, most reliably when the alternative start is a downstream AUG. The paper is currently under review and will be available soon.</p>
+    </div>
+  </section>
+
+</main>
+<script src="../blog.js?v=7"></script>
+<script src="data.js?v=7"></script>
+<script src="figs.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+/* Shared blog design system (both posts link this first, then their own post.css).
+   Identity (sampled 2026-11-17, seed 20261117): Instrument Sans display · Public Sans body · JetBrains Mono;
+   navy ink on near-neutral off-white (the site's base) + a MARIGOLD mark colour used only for marks
+   (section numbers, active contents item, slider/ticks), never for text.
+   Layout: one 42rem reading column; figures break out to .l-wide (64rem) or .l-page (full width);
+   section numbers hang in the left margin and body-width figure captions become right-margin
+   sidenotes on wide screens; sticky contents rail far left. Fonts load here, not in each page. */
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap");
+:root {
+  --bg: #fcfcfb;
+  --ink: #0f1f3d;
+  --muted: #56647d;
+  --faint: #8a94a6;
+  --accent: #1d3f8f;
+  --rule: #e3e6ec;
+  --chip: #f1f3f7;
+  --panel: #f5f6f8;
+  --shadow: rgba(10, 20, 40, 0.12);
+  --mark: #1d3f8f;       /* = the site's navy accent; marks only */
+  --font: "DM Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;  /* same as the homepage */
+  --display: "DM Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --body: 42rem;
+  --wide: 64rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1730; --ink: #eef2f8; --muted: #9eabc3; --faint: #6f7d98; --accent: #a9c4ff;
+    --rule: #1f2f52; --chip: #14244a; --panel: #0f1e3c; --shadow: rgba(0, 0, 0, 0.45); --mark: #a9c4ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1730; --ink: #eef2f8; --muted: #9eabc3; --faint: #6f7d98; --accent: #a9c4ff;
+  --rule: #1f2f52; --chip: #14244a; --panel: #0f1e3c; --shadow: rgba(0, 0, 0, 0.45); --mark: #a9c4ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; font-size: 112.5%; scroll-behavior: smooth; } /* 18px base */
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 1rem; line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+/* ---------- layout ---------- */
+.post {
+  display: grid;
+  grid-template-columns:
+    [page-start] minmax(max(16px, env(safe-area-inset-left, 0px)), 1fr)
+    [wide-start] minmax(0, calc((var(--wide) - var(--body)) / 2))
+    [body-start] min(var(--body), calc(100% - 32px))
+    [body-end] minmax(0, calc((var(--wide) - var(--body)) / 2))
+    [wide-end] minmax(max(16px, env(safe-area-inset-right, 0px)), 1fr)
+    [page-end];
+  padding-block: 2.5rem 6rem;
+}
+.post > * { grid-column: body; min-width: 0; }
+.post > figure, .post > .l-wide { grid-column: wide; }   /* figures are wide and centred by default */
+.post > figure.l-body { grid-column: body; }              /* opt-in narrow figure */
+.post > .l-page { grid-column: page; }
+
+/* ---------- header ---------- */
+.back { font-size: 0.85rem; color: var(--muted); }
+.back:hover { color: var(--accent); }
+.post-head { display: flex; flex-direction: column; gap: 0.9rem; margin: 2.5rem 0 1rem; }
+.kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.post-head h1 {
+  margin: 0; font-family: var(--display); font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.1rem); line-height: 1.05;
+  font-weight: 700; letter-spacing: -0.02em; text-wrap: balance;
+}
+.dek { margin: 0; font-size: 1.2rem; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.byline {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; align-items: baseline;
+  padding-top: 1rem; margin-top: 0.4rem; border-top: 1px solid var(--rule);
+  font-size: 0.85rem; color: var(--muted);
+}
+.byline b { color: var(--ink); font-weight: 600; }
+.byline .links { display: flex; gap: 0.9rem; }
+.byline .venue { flex-basis: 100%; color: var(--faint); }
+
+/* ---------- prose ---------- */
+.post p { margin: 0 0 1.1rem; text-wrap: pretty; }
+.post { counter-reset: sec; }
+.post h2 {
+  margin: 3.4rem 0 1rem; font-family: var(--display); font-size: 1.55rem; line-height: 1.22; font-weight: 600;
+  letter-spacing: -0.02em; text-wrap: balance; scroll-margin-top: 2rem; position: relative;
+}
+.post h2[id]::before {
+  counter-increment: sec; content: counter(sec, decimal-leading-zero);
+  font-family: var(--mono); font-size: 0.8rem; font-weight: 500; letter-spacing: 0; color: var(--faint);
+  display: block; margin-bottom: 0.3rem;
+}
+.post h2[id]::after {
+  content: ""; position: absolute; left: 0; top: -0.9rem; width: 2rem; height: 3px; border-radius: 2px; background: var(--mark);
+}
+@media (min-width: 1100px) {
+  /* hang the number in the left margin */
+  .post h2[id]::before { position: absolute; right: calc(100% + 1.1rem); top: 0.45em; margin: 0; }
+  .post h2[id]::after { display: none; }
+}
+.post h3 { margin: 2rem 0 0.6rem; font-family: var(--display); font-size: 1.1rem; font-weight: 600; }
+.todo {
+  color: var(--faint); font-style: italic;
+  border-left: 2px solid var(--rule); padding-left: 0.9rem;
+}
+.note { font-size: 0.85rem; color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+
+/* ---------- contents rail ---------- */
+.toc { font-size: 0.8rem; margin: 0.5rem 0 1.5rem; }
+.toc-title { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); margin-bottom: 0.4rem; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.toc a { color: var(--muted); display: block; line-height: 1.35; }
+.toc a:hover { color: var(--ink); text-decoration: none; }
+.toc a.active { color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--mark); padding-left: 0.55rem; margin-left: -0.55rem; }
+@media (min-width: 1300px) {
+  .toc {
+    position: fixed; top: 7rem; width: 12rem; margin: 0;
+    left: max(1.5rem, calc(50vw - var(--wide) / 2 - 14rem));
+  }
+}
+
+/* ---------- figures ---------- */
+figure { margin: 2.2rem 0 2.6rem; }
+.fig-body { min-width: 0; }
+.fig-scroll { overflow-x: auto; }
+/* caption sits under the figure, aligned with the reading column */
+figcaption {
+  margin: 1rem auto 0; max-width: var(--body);
+  font-size: 0.85rem; line-height: 1.5; color: var(--muted);
+  padding-top: 0.6rem; border-top: 1px solid var(--rule);
+}
+figcaption b { color: var(--ink); font-weight: 600; margin-right: 0.35rem; font-family: var(--display); }
+/* figure internals: charts fill the figure width and centre; legends get room */
+.fig-body { display: flex; flex-direction: column; align-items: stretch; }
+.controls { justify-content: center; }
+.legend, .key {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.6rem;
+  margin: 0.9rem 0 0.2rem; font-size: 0.82rem; color: var(--muted); line-height: 1.3;
+}
+.legend > *, .key > * { display: inline-flex; align-items: center; gap: 0.45rem; }
+.prov { display: block; margin-top: 0.2rem; font-size: 0.72rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* autoplaying animation (no controls; blog.js plays it only while on screen) */
+.anim video, .anim img {
+  display: block; width: 100%; height: auto; border-radius: 10px; background: var(--panel);
+}
+
+/* ---------- controls ---------- */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; align-items: center;
+  margin-bottom: 0.9rem; font-size: 0.8rem;
+}
+.ctl-label { color: var(--faint); font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 999px; background: var(--chip); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.controls > * { min-width: 0; max-width: 100%; } /* a long pill group scrolls inside itself on phones instead of widening the page */
+.seg button {
+  font: inherit; font-size: 0.78rem; color: var(--muted); background: transparent; border: 0;
+  padding: 0.2rem 0.75rem; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px var(--shadow); }
+.btn {
+  font: inherit; font-size: 0.78rem; color: var(--ink); background: var(--chip); border: 0;
+  padding: 0.25rem 0.8rem; border-radius: 999px; cursor: pointer;
+}
+.btn:hover { background: var(--rule); }
+input[type="range"] { accent-color: var(--mark); width: 13rem; max-width: 60vw; }
+input[type="search"] {
+  font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 0.3rem 0.85rem; width: 20rem; max-width: 100%;
+}
+
+/* ---------- svg + tooltip ---------- */
+svg { display: block; overflow: visible; }
+svg text { font-family: var(--font); }
+svg text:not([fill]) { fill: var(--ink); } /* default ink only for labels that don't set their own colour */
+svg .ax { fill: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg .lab { font-size: 12px; }
+svg .sub { fill: var(--muted); font-size: 11px; }
+svg .grid { stroke: var(--rule); stroke-width: 1; }
+svg .base { stroke: var(--faint); stroke-width: 1; }
+.tip {
+  position: fixed; z-index: 20; pointer-events: none; max-width: 22rem;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 6px 20px var(--shadow); padding: 0.5rem 0.65rem; font-size: 0.78rem; line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.tip[hidden] { display: none; }
+.tip .m { color: var(--muted); }
+
+/* ---------- footer ---------- */
+.post-foot { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-size: 0.82rem; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .post { padding-block: 1.5rem 4rem; }
+  .post-head { margin-top: 1.5rem; }
+  .dek { font-size: 1.08rem; }
+  .post h2 { margin-top: 2.6rem; font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
